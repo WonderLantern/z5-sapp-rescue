@@ -4,7 +4,7 @@
 
 本仓库说明在尼康 Z 5（固件 C 1.50）上，怎样利用出厂引导程序的卡载程序路径（`SAPP*.BIN`）**不拆机修复损坏的 MAIN 固件**。方法于 2026-12-02 在一台故意造砖的 Z 5 上实测成功。
 
-> **本仓库只写原理和方法，不提供任何程序。** 2026-12-02 起，源码、构建脚本、离线验证工具和编译好的 `SAPP.BIN` 已全部撤下，旧版本的 Release 和提交历史也已删除。原因：此前公开的背屏显示代码直接使用了从原厂固件复制的数据（面板初始化表），以及照原厂固件运行记录逐条写下的显示初始化寄存器序列，不是净室实现。背屏部分已整体放弃，文档里也不再描述它的数值。
+> 本仓库提供救援原理和供电脑使用的离线日志工具。此前发布的相机端程序因背屏实现使用了源自原厂固件的面板表和初始化序列，于 2026-12-02 撤下。
 >
 > 与尼康公司无关，也未获其授权。仓库不含任何尼康固件、引导程序或 NOR 转储。按本文方法自行实现并在相机上运行，会擦写相机的 NOR 闪存，做错可能让相机无法开机；一切后果自负。
 
@@ -14,6 +14,12 @@
 |---|---|
 | 本页 | 结论、救砖时的操作要点、安全设计清单、需要查清的东西、走过的弯路 |
 | [docs/SAPP_DATA_IO.md](docs/SAPP_DATA_IO.md) | SAPP 怎样读写数据：读卡、写卡上日志（扇区写入 + 模板文件）、读写 NOR、计时器信箱、卡槽灯，以及数据怎样回到电脑 |
+
+## 离线工具
+
+- [Ca74 日志模板](tools/offline/ca74_template.py) 生成空白 SAPPLOG.BIN，并读取和检查现有日志。用法为 `python -B tools/offline/ca74_template.py make SAPPLOG.BIN` 和 `python -B tools/offline/ca74_template.py show SAPPLOG.BIN`。
+- [Ca74 日志文件定位](tools/offline/ca74_logfs.c) 通过只读回调在 FAT16、FAT32 或 exFAT 镜像中定位日志并校验标记。运行 `python -B tools/offline/test_ca74_logfs.py` 可用合成镜像测试，需要 C 编译器 `cc`。
+- [C10 日志解码](tools/offline/decode_c10.py) 读取已有 DIAG 文件并列出 MAIN 发出的 EX 请求及 TFTBACK 事件。用法为 `python -B tools/offline/decode_c10.py DIAGnn.BIN`。
 
 ## 1. 这次证明了什么
 

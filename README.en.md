@@ -4,7 +4,7 @@
 
 This repository explains how a broken MAIN firmware on a Nikon Z 5 (firmware C 1.50) can be repaired **without opening the camera**, through the stock boot loader's card-loaded program path (`SAPP*.BIN`). The method was tested on 2026-12-02 on a Z 5 that had been bricked on purpose.
 
-> **This repository documents principles and methods only; it provides no programs.** As of 2026-12-02 the source code, build scripts, offline test tools and built `SAPP.BIN` files have all been withdrawn, and the old releases and commit history have been deleted. Reason: the rear-LCD code that was published used data copied from the stock firmware (the panel initialisation table) and display register sequences written down step by step from a trace of the stock firmware. That is not a clean-room implementation. The rear-LCD part has been dropped entirely, and its values are no longer described here.
+> This repository provides repair documentation and offline log tools for a computer. The previously published camera-side programs were withdrawn on 2026-12-02 because the rear-LCD implementation used panel data and an initialisation sequence derived from stock firmware.
 >
 > Not affiliated with or endorsed by Nikon. No Nikon firmware, boot-loader or NOR dumps are included. Implementing this method yourself and running it on a camera erases and programs the camera's NOR flash; a mistake can leave the camera unable to start. Use at your own risk.
 
@@ -14,6 +14,12 @@ This repository explains how a broken MAIN firmware on a Nikon Z 5 (firmware C 1
 |---|---|
 | This page | Findings, how to enter the rescue on a bricked camera, the safety checklist, what to look for on other models, dead ends |
 | [docs/SAPP_DATA_IO.en.md](docs/SAPP_DATA_IO.en.md) | How SAPP reads and writes data: card reads, the card log (raw sector writes into a template file), NOR reads and writes, the timer mailbox, the card lamp, and how each gets back to a computer |
+
+## Offline tools
+
+- [Ca74 log template](tools/offline/ca74_template.py) creates an empty SAPPLOG.BIN and validates and reads an existing log. Use `python -B tools/offline/ca74_template.py make SAPPLOG.BIN` or `python -B tools/offline/ca74_template.py show SAPPLOG.BIN`.
+- [Ca74 log file locator](tools/offline/ca74_logfs.c) uses a read-only callback to locate the log in FAT16, FAT32 or exFAT images and verify sector markers. Run `python -B tools/offline/test_ca74_logfs.py` with a C compiler named `cc` to test it on synthetic images.
+- [C10 log decoder](tools/offline/decode_c10.py) reads an existing DIAG file and lists EX requests issued by MAIN and TFTBACK events. Use `python -B tools/offline/decode_c10.py DIAGnn.BIN`.
 
 ## 1. What was shown
 
