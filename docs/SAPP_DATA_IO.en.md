@@ -113,6 +113,17 @@ result: handoff to MAIN
 
 A bricked camera has no USB, so the card reader is the only way back. Our modified firmware's USB file read allows only a few fixed file names, and `SAPPLOG.BIN` is not one of them.
 
+### 4.5 Creating, validating and reading logs on a computer
+
+Run the [Ca74 log template tool](../tools/offline/ca74_template.py) from the repository root. The first command creates an empty 32 KiB template and refuses to overwrite an existing file. The second reads either an empty template or a log copied back from the card. It checks the file size, the indices of all 64 sectors and the shared nonce, then prints the log text with the sector markers removed.
+
+```sh
+python -B tools/offline/ca74_template.py make SAPPLOG.BIN
+python -B tools/offline/ca74_template.py show SAPPLOG.BIN
+```
+
+The [log locator](../tools/offline/ca74_logfs.c) finds the template sectors in FAT16, FAT32 and exFAT images through a read-only callback. Run the [synthetic image tests](../tools/offline/test_ca74_logfs.py) with `python -B tools/offline/test_ca74_logfs.py` and a C compiler named `cc`. The 12 offline cases cover fragmented files, deleted entries with the same name, damaged markers and missing files, among other cases. These tests verify log location and marker validation.
+
 ## 5. NOR flash
 
 **Reading.** NOR is mapped at `0x10000000–0x13FFFFFF`. With the MMU off, SAPP reads it at its physical address. The rescue program uses these reads to compute region CRCs and to compare MAIN with the file.
@@ -147,6 +158,14 @@ Limits: this only works when MAIN starts, and the values are lost at power-off. 
 - Results are shown as long lights; 1.5 s means success.
 - An error repeats "N flashes, 2 s pause", where N is the error code.
 - The rear-LCD display has been withdrawn. The earlier implementation used panel initialisation data copied from the stock firmware and register sequences written down from a stock-firmware trace, which is not a clean-room implementation, so it is no longer described here.
+
+## C10 diagnostic logs
+
+Use the [C10 decoder](../tools/offline/decode_c10.py) with an existing C10 `DIAGnn.BIN` file to list the EX transmission requests issued by MAIN and rear-LCD backlight (TFTBACK) state events. The decoder reads a local file. Requests show what MAIN asked to send. They cannot establish whether EX received the request or a physical pin changed state.
+
+```sh
+python -B tools/offline/decode_c10.py DIAGnn.BIN
+```
 
 ## 8. Notes for other models
 

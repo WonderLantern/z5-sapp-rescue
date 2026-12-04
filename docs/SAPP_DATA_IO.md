@@ -103,6 +103,17 @@ result: handoff to MAIN
 
 相机变砖时 USB 用不了，读卡器是唯一的读回方式。我们改的固件里，USB 读文件只开放了几个固定文件名，`SAPPLOG.BIN` 不在其中。
 
+### 4.5 在电脑上生成、校验和读取日志
+
+在仓库根目录运行 [Ca74 日志模板工具](../tools/offline/ca74_template.py)。第一条命令生成 32 KiB 空白模板，如果目标文件已存在则报错。第二条命令可读取空白模板，也可读取从卡上拷回的日志。它核对文件大小、64 个扇区的编号及共同的随机标识，去掉扇区标记后输出正文。
+
+```sh
+python -B tools/offline/ca74_template.py make SAPPLOG.BIN
+python -B tools/offline/ca74_template.py show SAPPLOG.BIN
+```
+
+[日志定位代码](../tools/offline/ca74_logfs.c) 通过只读回调在 FAT16、FAT32 和 exFAT 镜像中查找模板的扇区，供 [合成镜像测试](../tools/offline/test_ca74_logfs.py) 使用。测试命令是 `python -B tools/offline/test_ca74_logfs.py`，需要 C 编译器 `cc`。12 项离线用例覆盖碎片文件、已删除同名文件、模板损坏和文件不存在等情况。这里的验证范围是日志定位和标记检查。
+
 ## 5. NOR 闪存
 
 **读**：NOR 映射在 `0x10000000–0x13FFFFFF`，MMU 关着时直接读物理地址就行。救援程序用这种方式计算各区的 CRC、比对 MAIN。
@@ -134,6 +145,14 @@ result: handoff to MAIN
 
 - 每一步之前闪 N 下，结果用长亮表示（1.5 秒 = 成功）。报错时“N 下闪、停 2 秒”一直循环，N 就是错误码。
 - 背屏显示已经撤下：之前的实现用到了从原厂固件复制的面板初始化数据和照原厂运行记录写下的寄存器序列，不是净室实现，所以这里不再描述。
+
+## C10 诊断日志
+
+有一份现成的 C10 `DIAGnn.BIN` 时，可用 [C10 解码器](../tools/offline/decode_c10.py) 查看 MAIN 发出的 EX 传输请求和背屏背光（TFTBACK）状态事件。它只读取电脑上的文件。EX 请求代表 MAIN 请求发送的内容，无法据此确认副控已收到请求或物理引脚已变化。
+
+```sh
+python -B tools/offline/decode_c10.py DIAGnn.BIN
+```
 
 ## 8. 给其他机型的提示
 
